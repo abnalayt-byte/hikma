@@ -125,6 +125,103 @@
     ctx.restore();
   }
 
+
+  function brushed(ctx, rng, color, alpha, n) {
+    ctx.save();
+    for (var i = 0; i < n; i++) {
+      var y = rng() * H, w = 0.4 + rng() * 1.3, a = alpha * (0.25 + rng() * 0.85);
+      ctx.strokeStyle = rgba(color, a);
+      ctx.lineWidth = w;
+      var j = (rng() - 0.5) * 10;
+      ctx.beginPath();
+      ctx.moveTo(-40, y);
+      ctx.bezierCurveTo(W * 0.33, y + j, W * 0.66, y - j, W + 40, y + (rng() - 0.5) * 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function sheen(ctx, angle, color, alpha, width) {
+    var g = ctx.createLinearGradient(0, 0, W * Math.cos(angle), H * Math.sin(angle));
+    g.addColorStop(0, rgba(color, 0));
+    g.addColorStop(0.42, rgba(color, 0));
+    g.addColorStop(0.5, rgba(color, alpha));
+    g.addColorStop(0.58, rgba(color, 0));
+    g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function softVein(ctx, pts, color, alpha) {
+    var widths = [16, 8, 3.4, 1.2];
+    var alphas = [0.16, 0.32, 0.55, 0.85];
+    for (var k = 0; k < widths.length; k++) {
+      ctx.strokeStyle = rgba(color, alpha * alphas[k]);
+      ctx.lineWidth = widths[k];
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      ctx.bezierCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+      ctx.stroke();
+    }
+  }
+
+  function veins(ctx, rng, color, alpha, count) {
+    ctx.save();
+    for (var i = 0; i < count; i++) {
+      var dir = rng() < 0.5 ? 1 : -1;
+      var x0 = rng() * W, y0 = -80;
+      var pts = [
+        [x0, y0],
+        [x0 + dir * (140 + rng() * 260), H * 0.3],
+        [x0 - dir * (120 + rng() * 320), H * 0.68],
+        [x0 + dir * (60 + rng() * 240), H + 80]
+      ];
+      softVein(ctx, pts, color, alpha * (0.55 + rng() * 0.7));
+      for (var b = 0; b < 7; b++) {
+        var t = 0.12 + rng() * 0.76;
+        var bx = x0 + (rng() - 0.5) * 340, by = t * H;
+        ctx.strokeStyle = rgba(color, alpha * (0.25 + rng() * 0.4));
+        ctx.lineWidth = 0.7 + rng() * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.bezierCurveTo(bx + (rng() - 0.5) * 120, by + 90, bx + (rng() - 0.5) * 200, by + 220, bx + (rng() - 0.5) * 160, by + 380);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function weave(ctx, rng, color, alpha, step, lw) {
+    ctx.save();
+    ctx.lineWidth = lw || 1;
+    for (var x = 0; x < W; x += step) {
+      ctx.strokeStyle = rgba(color, alpha * (0.35 + rng() * 0.9));
+      ctx.beginPath(); ctx.moveTo(x + (rng() - 0.5) * 1.6, 0); ctx.lineTo(x + (rng() - 0.5) * 1.6, H); ctx.stroke();
+    }
+    for (var y = 0; y < H; y += step) {
+      ctx.strokeStyle = rgba(color, alpha * (0.35 + rng() * 0.9));
+      ctx.beginPath(); ctx.moveTo(0, y + (rng() - 0.5) * 1.6); ctx.lineTo(W, y + (rng() - 0.5) * 1.6); ctx.stroke();
+    }
+    for (var i = 0; i < 420; i++) {
+      ctx.strokeStyle = rgba(color, alpha * (0.5 + rng() * 1.1));
+      ctx.lineWidth = 1 + rng() * 1.6;
+      var sx = rng() * W, sy = rng() * H, len = 5 + rng() * 22;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + len, sy + (rng() - 0.5) * 1.2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function mottle(ctx, rng, color, alpha, n, rMin, rMax) {
+    for (var i = 0; i < n; i++) {
+      var x = rng() * W, y = rng() * H, r = rMin + rng() * (rMax - rMin);
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba(color, alpha * (0.5 + rng() * 0.8)));
+      g.addColorStop(1, rgba(color, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
   /* ---------- الخلفيات ---------- */
   var BACKGROUNDS = [
     {
@@ -247,6 +344,82 @@
         glow(ctx, W * 0.5, H * 0.42, 800, '#000000', 0.22);
         grain(ctx, rng, '#ffffff', 0.045, 2200);
       }
+    },
+    {
+      id: 'nuhas', name: 'نحاس', dark: true, text: '#f9ead6', accent: '#e0a468',
+      paint: function (ctx, rng) {
+        fill(ctx, vgrad(ctx, [[0, '#3a2415'], [0.42, '#55301a'], [1, '#20120a']]));
+        sheen(ctx, Math.PI / 2, '#ffc48c', 0.16);
+        brushed(ctx, rng, '#ffc48c', 0.12, 420);
+        brushed(ctx, rng, '#160c05', 0.10, 180);
+        mottle(ctx, rng, '#0e0703', 0.30, 8, 180, 460);
+        glow(ctx, W * 0.5, H * 0.42, 760, '#ff9f4d', 0.10);
+        glow(ctx, W * 0.5, H * 0.55, 900, '#000000', 0.34);
+        grain(ctx, rng, '#ffffff', 0.05, 2600);
+      }
+    },
+    {
+      id: 'rukhham', name: 'رخام', dark: false, text: '#2b2520', accent: '#7d6a4f',
+      paint: function (ctx, rng) {
+        fill(ctx, vgrad(ctx, [[0, '#f4ecdd'], [0.5, '#ebdfc9'], [1, '#dfd0b6']]));
+        mottle(ctx, rng, '#ffffff', 0.55, 10, 220, 620);
+        mottle(ctx, rng, '#a89070', 0.13, 8, 200, 560);
+        mottle(ctx, rng, '#6f5a40', 0.08, 5, 180, 420);
+        veins(ctx, rng, '#8a7358', 0.34, 5);
+        veins(ctx, rng, '#c0a988', 0.20, 4);
+        glow(ctx, W * 0.5, H * 0.44, 780, '#fffaf0', 0.22);
+        grain(ctx, rng, '#6b5334', 0.05, 2400);
+      }
+    },
+    {
+      id: 'kattan', name: 'كتان', dark: false, text: '#33291c', accent: '#8a6f45',
+      paint: function (ctx, rng) {
+        fill(ctx, vgrad(ctx, [[0, '#efe2c9'], [0.5, '#e8d8ba'], [1, '#dcc9a5']]));
+        mottle(ctx, rng, '#ffffff', 0.34, 7, 200, 480);
+        mottle(ctx, rng, '#a88a5c', 0.12, 6, 220, 520);
+        weave(ctx, rng, '#8a6f45', 0.055, 5, 1);
+        for (var i = 0; i < 4; i++) {
+          var y = H * (0.15 + i * 0.22) + (rng() - 0.5) * 120;
+          var g = ctx.createLinearGradient(0, y - 90, 0, y + 90);
+          g.addColorStop(0, 'rgba(255,255,255,0)');
+          g.addColorStop(0.5, 'rgba(255,252,244,' + (0.10 + rng() * 0.10).toFixed(2) + ')');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, y - 90, W, 180);
+        }
+        grain(ctx, rng, '#6b5334', 0.06, 2800);
+      }
+    },
+    {
+      id: 'anbar', name: 'عنبر', dark: true, text: '#fff6e8', accent: '#ffcb7a',
+      paint: function (ctx, rng) {
+        fill(ctx, vgrad(ctx, [[0, '#1d0e02'], [0.42, '#472405'], [1, '#150902']]));
+        glow(ctx, W * 0.5, H * 0.36, 720, '#ffb349', 0.34);
+        glow(ctx, W * 0.3, H * 0.66, 460, '#ff8c1a', 0.14);
+        mottle(ctx, rng, '#6b3207', 0.40, 14, 120, 360);
+        mottle(ctx, rng, '#ffd79a', 0.12, 9, 90, 240);
+        for (var i = 0; i < 5; i++) {
+          ctx.strokeStyle = 'rgba(255,196,107,' + (0.05 + rng() * 0.05).toFixed(2) + ')';
+          ctx.lineWidth = 2 + rng() * 3;
+          ctx.beginPath();
+          ctx.ellipse(W * (0.2 + rng() * 0.6), H * (0.2 + rng() * 0.6), 90 + rng() * 220, 60 + rng() * 160, rng() * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        glow(ctx, W * 0.5, H * 0.55, 900, '#000000', 0.26);
+        grain(ctx, rng, '#ffffff', 0.05, 2400);
+      }
+    },
+    {
+      id: 'tin', name: 'طين', dark: true, text: '#fff2e4', accent: '#ffd6ad',
+      paint: function (ctx, rng) {
+        fill(ctx, vgrad(ctx, [[0, '#7f3d23'], [0.42, '#ac5c36'], [1, '#6d3118']]));
+        mottle(ctx, rng, '#ffd8bd', 0.16, 12, 140, 400);
+        mottle(ctx, rng, '#4a1f0c', 0.22, 14, 120, 360);
+        arcs(ctx, W * 0.5, H * 1.18, 500, 10, 84, '#ffd8bd', 0.09, 3);
+        arcs(ctx, W * 0.12, H * 0.06, 320, 7, 96, '#3c1808', 0.08, 3);
+        glow(ctx, W * 0.5, H * 0.42, 820, '#000000', 0.24);
+        grain(ctx, rng, '#ffffff', 0.06, 2800);
+      }
     }
   ];
 
@@ -357,6 +530,8 @@
     var author = (opts.author || '').trim();
     var footer = (opts.footer || '').trim();
     var showTitle = opts.showTitle !== false;
+    var showFrame = opts.frame !== false;
+    var scale = opts.scale ? Math.max(0.7, Math.min(1.35, opts.scale)) : 1;
 
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
@@ -365,7 +540,7 @@
     ctx.save();
 
     bg.paint(ctx, mulberry32(20261212));
-    frame(ctx, bg.accent, bg.dark ? 0.34 : 0.30);
+    if (showFrame) frame(ctx, bg.accent, bg.dark ? 0.34 : 0.30);
 
     /* سكاف خفيف خلف النص لتحسين القراءة */
     var scrim = ctx.createRadialGradient(W / 2, H * 0.5, 60, W / 2, H * 0.5, 820);
@@ -393,7 +568,7 @@
     var yBot = 1690;
     var authorH = author ? 96 : 0;
     var bandH = Math.max(240, yBot - yTop - 90 - authorH);
-    var fit = fitText(ctx, text, font, boxW, bandH, 146, 40);
+    var fit = fitText(ctx, text, font, boxW, bandH, Math.round(146 * scale), Math.round(40 * Math.min(1, scale)));
     var blockH = fit.lines.length * fit.lh;
     var groupH = blockH + 90 + authorH;
     var top = yTop + Math.max(0, (yBot - yTop - groupH) / 2);
